@@ -6,6 +6,7 @@ http://cfconventions.org/cf-conventions/cf-conventions.html#appendix-grid-mappin
 
 """
 
+import math
 import warnings
 
 from pyproj._crs import Datum, Ellipsoid, PrimeMeridian
@@ -366,10 +367,23 @@ _GEOGRAPHIC_GRID_MAPPING_NAME_MAP = {
 }
 
 
+def _angle_to_degrees(value, unit_conversion_factor):
+    """
+    CF angles are in degrees. The unit conversion factor is in radians per unit.
+    PROJ truncates the factor, so round to remove the noise that introduces.
+    """
+    if math.isclose(unit_conversion_factor, math.radians(1)):
+        return value
+    return round(math.degrees(value * unit_conversion_factor), 12)
+
+
 def _to_dict(operation):
     param_dict = {}
     for param in operation.params:
-        param_dict[param.name.lower().replace(" ", "_")] = param.value
+        value = param.value
+        if param.unit_category == "angular":
+            value = _angle_to_degrees(value, param.unit_conversion_factor)
+        param_dict[param.name.lower().replace(" ", "_")] = value
     return param_dict
 
 

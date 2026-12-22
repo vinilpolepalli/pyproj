@@ -422,6 +422,32 @@ def test_cf_rotated_latlon__grid():
     }
 
 
+@pytest.mark.parametrize(
+    "crs_input",
+    ["EPSG:4807", "+proj=longlat +pm=paris +ellps=clrk80ign"],
+)
+def test_to_cf__prime_meridian_in_grads(crs_input):
+    crs = CRS(crs_input)
+    assert crs.prime_meridian.unit_name == "grad"
+    assert crs.to_cf()["longitude_of_prime_meridian"] == pytest.approx(2.33722917)
+
+
+def test_to_cf__projection_parameters_in_grads():
+    cf_dict = CRS("EPSG:27572").to_cf()
+    assert cf_dict["longitude_of_prime_meridian"] == pytest.approx(2.33722917)
+    assert cf_dict["standard_parallel"] == pytest.approx(46.8)
+    assert cf_dict["longitude_of_central_meridian"] == 0
+    assert cf_dict["false_easting"] == 600000
+    assert cf_dict["false_northing"] == 2200000
+
+
+def test_to_cf__oblique_mercator_in_grads():
+    with pytest.warns(UserWarning, match="angle from rectified to skew grid"):
+        cf_dict = CRS("EPSG:29700").to_cf()
+    assert cf_dict["latitude_of_projection_origin"] == pytest.approx(-18.9)
+    assert cf_dict["azimuth_of_central_line"] == pytest.approx(18.9)
+
+
 def test_rotated_pole_to_cf():
     rotated_pole_wkt = (
         'GEOGCRS["undefined",\n'
